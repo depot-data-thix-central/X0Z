@@ -14,6 +14,9 @@ class AuthGateNotifier extends Notifier<AuthGate> {
 
   @override
   AuthGate build() {
+    // Backend non configuré : la console démarre en simulation publique,
+    // sans toucher au client Supabase (non initialisé).
+    if (!Env.isConfigured) return AuthGate.ready;
     final client = ref.watch(supabaseProvider);
     _sub = client.auth.onAuthStateChange.listen((_) => refresh());
     ref.onDispose(() => _sub?.cancel());
@@ -24,7 +27,6 @@ class AuthGateNotifier extends Notifier<AuthGate> {
     if (c.auth.currentSession == null) return AuthGate.signedOut;
 
     // MFA désactivé (flag) : une session valide suffit -> accès direct.
-    // Toute la logique MFA ci-dessous est conservée pour la réactivation.
     if (!Env.mfaEnabled) return AuthGate.ready;
 
     final aal = c.auth.mfa.getAuthenticatorAssuranceLevel();
@@ -38,6 +40,7 @@ class AuthGateNotifier extends Notifier<AuthGate> {
   }
 
   void refresh() {
+    if (!Env.isConfigured) return;
     final next = _compute(ref.read(supabaseProvider));
     if (next != state) state = next;
   }
