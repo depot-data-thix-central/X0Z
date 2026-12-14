@@ -1,3 +1,4 @@
+# .github/workflows/deploy-web.yml
 name: Deploy Web Console
 
 on:
@@ -24,17 +25,30 @@ jobs:
           channel: stable
           cache: true
 
-      # Le dépôt ne contient pas web/ : on génère les fichiers plateforme
-      # manquants SANS écraser web/index.html déjà commité.
+      # Génère web/ et autres fichiers plateforme manquants,
+      # sans écraser les fichiers déjà commités.
       - name: Générer la plateforme web manquante
         run: flutter create . --platforms=web --project-name=sonathix_cyber_console
+
+      # GARDE : si test/widget_test.dart n'est pas versionné, flutter create
+      # vient de générer un gabarit cassé (MyApp/material_ui) -> on le supprime.
+      - name: Neutraliser le test gabarit généré
+        run: |
+          if ! git ls-files --error-unmatch test/widget_test.dart >/dev/null 2>&1; then
+            rm -f test/widget_test.dart
+            echo "::warning::test/widget_test.dart absent du dépôt — gabarit supprimé. Committez le vrai test."
+          fi
 
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
 
-      - name: Tests (dès qu'ils existent)
+      - name: Tests (si des fichiers *_test.dart existent)
         run: |
-          if [ -d test ]; then flutter test; else echo "::warning::Aucun test — à ajouter en P0"; fi
+          if ls test/*_test.dart >/dev/null 2>&1; then
+            flutter test
+          else
+            echo "::warning::Aucun test — committer test/widget_test.dart (P0)"
+          fi
 
       - name: Vérifier les secrets Supabase
         env:
