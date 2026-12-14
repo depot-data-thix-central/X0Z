@@ -567,11 +567,11 @@ class RecentAlertsTable extends ConsumerWidget {
 
     return LayoutBuilder(builder: (context, c) {
       final wide = c.maxWidth >= 680;
-      TextStyle head = TextStyle(
-          color: p.muted,
-          fontSize: 10.5,
-          fontWeight: FontWeight.w700,
-          letterSpacing: .6);
+      final TextStyle head = TextStyle(
+    color: p.muted,
+    fontSize: 10.5,
+    fontWeight: FontWeight.w700,
+    letterSpacing: .6);
       if (rows.isEmpty) {
         return Padding(
           padding: const EdgeInsets.all(20),
