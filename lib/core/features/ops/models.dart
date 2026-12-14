@@ -1,3 +1,4 @@
+// lib/core/features/ops/models.dart
 class Alert {
   const Alert({
     required this.id,
@@ -8,6 +9,8 @@ class Alert {
     required this.createdAt,
     this.incidentId,
     this.assignedTo,
+    this.source,
+    this.destination,
   });
 
   final String id;
@@ -18,8 +21,30 @@ class Alert {
   final DateTime createdAt;
   final String? incidentId;
   final String? assignedTo;
+  final String? source;
+  final String? destination;
 
   bool get isOpen => status != 'resolved' && status != 'false_positive';
+
+  Alert copyWith({
+    String? status,
+    String? incidentId,
+    String? assignedTo,
+    String? source,
+    String? destination,
+  }) =>
+      Alert(
+        id: id,
+        orgId: orgId,
+        title: title,
+        severity: severity,
+        status: status ?? this.status,
+        createdAt: createdAt,
+        incidentId: incidentId ?? this.incidentId,
+        assignedTo: assignedTo ?? this.assignedTo,
+        source: source ?? this.source,
+        destination: destination ?? this.destination,
+      );
 
   factory Alert.fromMap(Map<String, dynamic> m) => Alert(
         id: m['id'] as String,
@@ -30,6 +55,8 @@ class Alert {
         createdAt: DateTime.parse(m['created_at'] as String),
         incidentId: m['incident_id'] as String?,
         assignedTo: m['assigned_to'] as String?,
+        source: m['source'] as String?,
+        destination: m['destination'] as String?,
       );
 }
 
@@ -53,6 +80,16 @@ class Incident {
   final String? assignedTo;
 
   bool get isOpen => status != 'resolved' && status != 'closed';
+
+  Incident copyWith({String? status, String? assignedTo}) => Incident(
+        id: id,
+        orgId: orgId,
+        title: title,
+        severity: severity,
+        status: status ?? this.status,
+        openedAt: openedAt,
+        assignedTo: assignedTo ?? this.assignedTo,
+      );
 
   factory Incident.fromMap(Map<String, dynamic> m) => Incident(
         id: m['id'] as String,
@@ -89,6 +126,16 @@ class Device {
       DateTime.now().difference(lastSeenAt!) > const Duration(minutes: 15);
 
   bool get needsAttention => isStale || compliance == 'non_compliant';
+
+  Device copyWith({String? compliance, DateTime? lastSeenAt}) => Device(
+        id: id,
+        hostname: hostname,
+        osFamily: osFamily,
+        osVersion: osVersion,
+        criticality: criticality,
+        compliance: compliance ?? this.compliance,
+        lastSeenAt: lastSeenAt ?? this.lastSeenAt,
+      );
 
   factory Device.fromMap(Map<String, dynamic> m) => Device(
         id: m['id'] as String,
