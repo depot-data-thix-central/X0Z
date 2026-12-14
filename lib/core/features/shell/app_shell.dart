@@ -85,6 +85,7 @@ class AppShell extends ConsumerWidget {
                   onDestinationSelected: (i) => context.go(_routes[i]),
                   destinations: [
                     for (final d in destinations)
+                      // NavigationRailDestination.label : Widget -> Text(...) OK.
                       NavigationRailDestination(
                           icon: Icon(d.icon), label: Text(d.label)),
                   ],
@@ -101,7 +102,9 @@ class AppShell extends ConsumerWidget {
               onDestinationSelected: (i) => context.go(_routes[i]),
               destinations: [
                 for (final d in destinations)
-                  NavigationDestination(icon: Icon(d.icon), label: Text(d.label)),
+                  // FIX : NavigationDestination.label attend un String,
+                  // pas un Widget Text (erreur app_shell.dart:104).
+                  NavigationDestination(icon: Icon(d.icon), label: d.label),
               ],
             ),
     );
