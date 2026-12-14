@@ -1,11 +1,12 @@
+// lib/core/features/shell/app_shell.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/i18n/strings.dart';
-import '../../core/supabase/supabase_providers.dart';
-import '../ops/ops_providers.dart';
-import '../org/org_providers.dart';
+import 'package:sonathix_cyber_console/core/features/ops/ops_providers.dart';
+import 'package:sonathix_cyber_console/core/features/org/org_providers.dart';
+import 'package:sonathix_cyber_console/core/i18n/strings.dart';
+import 'package:sonathix_cyber_console/core/supabase/supabase_providers.dart';
 
 class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.child});
@@ -100,7 +101,7 @@ class AppShell extends ConsumerWidget {
               onDestinationSelected: (i) => context.go(_routes[i]),
               destinations: [
                 for (final d in destinations)
-                  NavigationDestination(icon: Icon(d.icon), label: d.label),
+                  NavigationDestination(icon: Icon(d.icon), label: Text(d.label)),
               ],
             ),
     );
