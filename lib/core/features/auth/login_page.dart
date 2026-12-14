@@ -1,10 +1,11 @@
+// lib/core/features/auth/login_page.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../core/i18n/strings.dart';
-import '../../core/session/inactivity_guard.dart';
-import '../../core/supabase/supabase_providers.dart';
+import 'package:sonathix_cyber_console/core/i18n/strings.dart';
+import 'package:sonathix_cyber_console/core/session/inactivity_guard.dart';
+import 'package:sonathix_cyber_console/core/supabase/supabase_providers.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
