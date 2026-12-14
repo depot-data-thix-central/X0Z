@@ -1,12 +1,13 @@
+// lib/core/features/auth/mfa_pages.dart
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../core/auth/auth_gate.dart';
-import '../../core/i18n/strings.dart';
-import '../../core/supabase/supabase_providers.dart';
+import 'package:sonathix_cyber_console/core/auth/auth_gate.dart';
+import 'package:sonathix_cyber_console/core/i18n/strings.dart';
+import 'package:sonathix_cyber_console/core/supabase/supabase_providers.dart';
 
 class _CodeField extends StatelessWidget {
   const _CodeField({required this.controller, required this.label, this.onDone});
