@@ -62,10 +62,14 @@ class SocSnapshot {
 String classifyType(String title) {
   final s = title.toLowerCase();
   if (s.contains('brute') || s.contains('failed login')) return 'brute_force';
-  if (s.contains('malware') || s.contains('ransom') || s.contains('c2')) return 'malware';
+  if (s.contains('malware') || s.contains('ransom') || s.contains('c2')) {
+    return 'malware';
+  }
   if (s.contains('phish')) return 'phishing';
   if (s.contains('exploit') || s.contains('powershell') ||
-      s.contains('credential') || s.contains('privilege')) return 'exploitation';
+      s.contains('credential') || s.contains('privilege')) {
+    return 'exploitation';
+  }
   return 'other';
 }
 
@@ -73,7 +77,9 @@ List<double> _buckets(List<DateTime> times, DateTime now) {
   final out = List<double>.filled(24, 0);
   for (final t in times) {
     final h = now.difference(t).inHours;
-    if (h >= 0 && h < 24) out[23 - h] += 1;
+    if (h >= 0 && h < 24) {
+      out[23 - h] += 1;
+    }
   }
   return out;
 }
@@ -81,20 +87,26 @@ List<double> _buckets(List<DateTime> times, DateTime now) {
 double _delta(List<double> s) {
   final a = s.sublist(0, 12).fold<double>(0, (x, y) => x + y);
   final b = s.sublist(12).fold<double>(0, (x, y) => x + y);
-  if (a == 0) return b == 0 ? 0 : 100;
+  if (a == 0) {
+    return b == 0 ? 0 : 100;
+  }
   return ((b - a) / a * 100).clamp(-99, 99).toDouble();
 }
 
-SocStats computeStats(List<Alert> alerts, List<Incident> incidents, List<Device> devices) {
+SocStats computeStats(
+    List<Alert> alerts, List<Incident> incidents, List<Device> devices) {
   final now = DateTime.now();
   final open = alerts.where((a) => a.isOpen).toList();
   final sTotal = _buckets(alerts.map((a) => a.createdAt).toList(), now);
   final sCritical = _buckets(
-      alerts.where((a) => a.severity == 'critical').map((a) => a.createdAt).toList(), now);
+      alerts.where((a) => a.severity == 'critical')
+          .map((a) => a.createdAt).toList(), now);
   final sIncidents = _buckets(incidents.map((i) => i.openedAt).toList(), now);
-  final sBlocked = _buckets(alerts.where((a) => !a.isOpen).map((a) => a.createdAt).toList(), now);
+  final sBlocked = _buckets(
+      alerts.where((a) => !a.isOpen).map((a) => a.createdAt).toList(), now);
   final sAssets = _buckets(
-      devices.where((d) => d.lastSeenAt != null).map((d) => d.lastSeenAt!).toList(), now);
+      devices.where((d) => d.lastSeenAt != null)
+          .map((d) => d.lastSeenAt!).toList(), now);
 
   final dist = <String, int>{
     for (final s in const ['critical', 'high', 'medium', 'low', 'info'])
@@ -130,7 +142,8 @@ SocStats computeStats(List<Alert> alerts, List<Incident> incidents, List<Device>
     sTotal: sTotal, sCritical: sCritical, sIncidents: sIncidents,
     sAssets: sAssets, sBlocked: sBlocked,
     dTotal: _delta(sTotal), dCritical: _delta(sCritical),
-    dIncidents: _delta(sIncidents), dAssets: _delta(sAssets), dBlocked: _delta(sBlocked),
+    dIncidents: _delta(sIncidents), dAssets: _delta(sAssets),
+    dBlocked: _delta(sBlocked),
     dist: dist, topSources: top, types: types,
   );
 }
@@ -140,7 +153,8 @@ final socSnapshotProvider = Provider.autoDispose<SocSnapshot>((ref) {
   final alertsAsync = ref.watch(recentAlertsProvider);
   final incidentsAsync = ref.watch(incidentsProvider);
   final devicesAsync = ref.watch(devicesProvider);
-  final indicators = ref.watch(indicatorsProvider).valueOrNull ?? const <ThreatIndicator>[];
+  final indicators =
+      ref.watch(indicatorsProvider).valueOrNull ?? const <ThreatIndicator>[];
   final health = ref.watch(healthProvider).valueOrNull;
 
   final alerts = alertsAsync.valueOrNull ?? const <Alert>[];
@@ -153,16 +167,19 @@ final socSnapshotProvider = Provider.autoDispose<SocSnapshot>((ref) {
           '[${i.iocType.toUpperCase()}] ${i.value} — ${i.sourceFeed}'
           '${i.description != null ? ' · ${i.description}' : ''}', i.lastSeen),
     for (final a in alerts.where((a) => a.severity == 'critical').take(6))
-      IntelItem(a.severity, '${a.title} — ${a.source ?? 'source inconnue'}', a.createdAt),
+      IntelItem(a.severity,
+          '${a.title} — ${a.source ?? 'source inconnue'}', a.createdAt),
   ];
 
   final status = <StatusRow>[
-    StatusRow('PostgREST API', health == null ? 'warn' : (health.apiOk ? 'ok' : 'off'),
+    StatusRow('PostgREST API',
+        health == null ? 'warn' : (health.apiOk ? 'ok' : 'off'),
         health?.apiMs ?? 0),
     StatusRow('Supabase Realtime', health?.realtime ?? 'off', 0),
     StatusRow('Auth (PKCE)', health != null && health.authOk ? 'ok' : 'off', 0),
     StatusRow('Agents / Heartbeat',
-        devices.isEmpty ? 'off' : (health != null && health.agentsFresh > 0 ? 'ok' : 'warn'), 0),
+        devices.isEmpty ? 'off'
+            : (health != null && health.agentsFresh > 0 ? 'ok' : 'warn'), 0),
     const StatusRow('AI Gateway', 'off', 0),
   ];
 
