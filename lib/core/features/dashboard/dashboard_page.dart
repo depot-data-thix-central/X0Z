@@ -1,10 +1,11 @@
+// lib/core/features/dashboard/dashboard_page.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/i18n/strings.dart';
-import '../../core/widgets/common.dart';
-import '../ops/models.dart';
-import '../ops/ops_providers.dart';
+import 'package:sonathix_cyber_console/core/features/ops/models.dart';
+import 'package:sonathix_cyber_console/core/features/ops/ops_providers.dart';
+import 'package:sonathix_cyber_console/core/i18n/strings.dart';
+import 'package:sonathix_cyber_console/core/widgets/common.dart';
 
 class DashboardPage extends ConsumerWidget {
   const DashboardPage({super.key});
@@ -100,7 +101,8 @@ class DashboardPage extends ConsumerWidget {
                                 value: maxDist == 0 ? 0 : e.value / maxDist,
                                 minHeight: 10,
                                 color: severityColor(e.key),
-                                backgroundColor: Colors.white10,
+                                // Piste visible sur fond clair (charte).
+                                backgroundColor: const Color(0xFFE6EAF2),
                               ),
                             ),
                           ),
