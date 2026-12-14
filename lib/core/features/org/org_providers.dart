@@ -1,6 +1,8 @@
+// lib/core/features/org/org_providers.dart
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/supabase/supabase_providers.dart';
+import 'package:sonathix_cyber_console/core/auth/auth_gate.dart';
+import 'package:sonathix_cyber_console/core/supabase/supabase_providers.dart';
 
 class Membership {
   const Membership({
@@ -29,12 +31,19 @@ class Membership {
   }
 }
 
-final membershipsProvider = FutureProvider<List<Membership>>((ref) async {
+/// autoDispose + watch(authGate) : purge du cache au login/logout/MFA.
+/// Filtre user_id explicite en plus de la RLS (défense en profondeur).
+final membershipsProvider =
+    FutureProvider.autoDispose<List<Membership>>((ref) async {
+  ref.watch(authGateProvider);
   final c = ref.watch(supabaseProvider);
+  final uid = c.auth.currentUser?.id;
+  if (uid == null) return const [];
   final rows = await c
       .schema('core')
       .from('memberships')
       .select('role, org_id, organizations(id, name, edition)')
+      .eq('user_id', uid)
       .eq('active', true);
   return rows.map<Membership>(Membership.fromMap).toList();
 });
@@ -49,7 +58,8 @@ class SelectedOrgNotifier extends Notifier<String?> {
 final selectedOrgIdProvider =
     NotifierProvider<SelectedOrgNotifier, String?>(SelectedOrgNotifier.new);
 
-final currentMembershipProvider = FutureProvider<Membership?>((ref) async {
+final currentMembershipProvider =
+    FutureProvider.autoDispose<Membership?>((ref) async {
   final list = await ref.watch(membershipsProvider.future);
   final selected = ref.watch(selectedOrgIdProvider);
   if (list.isEmpty) return null;
