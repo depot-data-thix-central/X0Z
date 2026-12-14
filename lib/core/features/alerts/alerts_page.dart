@@ -1,152 +1,282 @@
 // lib/core/features/alerts/alerts_page.dart
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:sonathix_cyber_console/core/features/dashboard/widgets/soc_widgets.dart';
 import 'package:sonathix_cyber_console/core/features/ops/models.dart';
 import 'package:sonathix_cyber_console/core/features/ops/ops_providers.dart';
 import 'package:sonathix_cyber_console/core/features/org/org_providers.dart';
 import 'package:sonathix_cyber_console/core/i18n/strings.dart';
+import 'package:sonathix_cyber_console/core/theme/app_theme.dart';
 import 'package:sonathix_cyber_console/core/widgets/common.dart';
 
 class AlertsPage extends ConsumerStatefulWidget {
   const AlertsPage({super.key});
-
   @override
   ConsumerState<AlertsPage> createState() => _AlertsPageState();
 }
 
 class _AlertsPageState extends ConsumerState<AlertsPage> {
-  String? _severity;
-  String? _status;
+  final _searchCtrl = TextEditingController();
 
-  static const _severities = ['critical', 'high', 'medium', 'low'];
-  static const _statuses = [
-    'new',
-    'triaged',
-    'in_progress',
-    'resolved',
-    'false_positive'
-  ];
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
 
-  Widget _chips(List<String> values, String? current, void Function(String?) on) {
-    return Wrap(
-      spacing: 6,
-      children: [
-        ChoiceChip(
-          label: Text(ref.t('all')),
-          selected: current == null,
-          onSelected: (_) => on(null),
+  void _patch(AlertQuery Function(AlertQuery) f) =>
+      ref.read(alertQueryProvider.notifier).patch((q) => f(q).copyWith(page: 0));
+
+  Future<void> _bulkStatus(String status) async {
+    final sel = ref.read(selectionProvider);
+    if (sel.isEmpty) return;
+    final ok = await confirmDialog(context, ref, ref.t('confirm_bulk'));
+    if (!ok || !mounted) return;
+    final page = ref.read(alertsPageProvider).valueOrNull;
+    final old = <String, String>{
+      for (final a in page?.items ?? const <Alert>[])
+        if (sel.contains(a.id)) a.id: a.status,
+    };
+    final repo = ref.read(opsRepositoryProvider);
+    await guarded(context, () => repo.bulkAlertStatus(sel.toList(), status));
+    ref.read(selectionProvider.notifier).state = <String>{};
+    ref.read(alertsPageProvider.notifier).reload();
+    ref.invalidate(recentAlertsProvider);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text('${sel.length} ${ref.t('alert_updated')}'),
+        action: SnackBarAction(
+          label: ref.t('undo'),
+          onPressed: () async {
+            final groups = <String, List<String>>{};
+            old.forEach((id, st) => groups.putIfAbsent(st, () => []).add(id));
+            for (final e in groups.entries) {
+              await guarded(context, () => repo.bulkAlertStatus(e.value, e.key));
+            }
+            ref.read(alertsPageProvider.notifier).reload();
+          },
         ),
-        for (final v in values)
-          ChoiceChip(
-            label: Text(v),
-            selected: current == v,
-            onSelected: (_) => on(v),
-          ),
-      ],
+      ));
+  }
+
+  Future<void> _bulkAssign() async {
+    final sel = ref.read(selectionProvider);
+    if (sel.isEmpty) return;
+    await guarded(context,
+        () => ref.read(opsRepositoryProvider).bulkAssignToMe(sel.toList()));
+    ref.read(selectionProvider.notifier).state = <String>{};
+    ref.read(alertsPageProvider.notifier).reload();
+  }
+
+  Future<void> _export() async {
+    final m = ref.read(currentMembershipProvider).valueOrNull;
+    if (m == null) return;
+    final q = ref.read(alertQueryProvider);
+    final res = await ref.read(opsRepositoryProvider).fetchAlertsPage(
+        m.orgId, AlertQuery(
+            severity: q.severity, status: q.status, search: q.search,
+            page: 0, pageSize: 1000, desc: q.desc));
+    final buf = StringBuffer('id,created_at,title,severity,status,source,destination\n');
+    for (final a in res.items) {
+      String esc(String? v) => '"${(v ?? '').replaceAll('"', '""')}"';
+      buf.writeln('${a.id},${a.createdAt.toIso8601String()},${esc(a.title)},'
+          '${a.severity},${a.status},${esc(a.source)},${esc(a.destination)}');
+    }
+    await Clipboard.setData(ClipboardData(text: buf.toString()));
+    await guarded(context, () => ref.read(opsRepositoryProvider)
+        .recordExport('alerts', 'csv', res.items.length));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('${ref.t('export_done')} (${res.items.length})')));
+  }
+
+  Future<void> _saveView() async {
+    final ctrl = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(ref.t('save_view')),
+        content: TextField(controller: ctrl, autofocus: true,
+            decoration: InputDecoration(labelText: ref.t('view_name'))),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(ref.t('cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
+              child: Text(ref.t('confirm'))),
+        ],
+      ),
     );
+    ctrl.dispose();
+    if (name == null || name.isEmpty) return;
+    await guarded(context, () => ref.read(opsRepositoryProvider)
+        .saveView(name, 'alerts', ref.read(alertQueryProvider).toJson()));
+    ref.invalidate(savedViewsProvider('alerts'));
   }
 
   @override
   Widget build(BuildContext context) {
-    final async = ref.watch(alertsProvider);
-    final canOp =
-        ref.watch(currentMembershipProvider).valueOrNull?.canOperate ?? false;
+    final p = Soc.of(context);
+    final q = ref.watch(alertQueryProvider);
+    final async = ref.watch(alertsPageProvider);
+    final sel = ref.watch(selectionProvider);
+    final canOp = ref.watch(currentMembershipProvider).valueOrNull?.canOperate ?? false;
+    final views = ref.watch(savedViewsProvider('alerts')).valueOrNull ?? const <SavedView>[];
 
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _chips(_severities, _severity, (v) => setState(() => _severity = v)),
-              const SizedBox(height: 6),
-              _chips(_statuses, _status, (v) => setState(() => _status = v)),
-            ],
-          ),
-        ),
-        Expanded(
-          child: AsyncBody<List<Alert>>(
-            value: async,
-            onRetry: () => ref.invalidate(alertsProvider),
-            builder: (list) {
-              final f = list
-                  .where((a) =>
-                      (_severity == null || a.severity == _severity) &&
-                      (_status == null || a.status == _status))
-                  .toList();
-              if (f.isEmpty) return Center(child: Text(ref.t('no_data')));
-              return ListView.builder(
-                padding: const EdgeInsets.all(12),
-                itemCount: f.length,
-                itemBuilder: (_, i) => _AlertTile(alert: f[i], canOp: canOp),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _AlertTile extends ConsumerWidget {
-  const _AlertTile({required this.alert, required this.canOp});
-  final Alert alert;
-  final bool canOp;
-
-  Future<void> _onAction(
-      BuildContext context, WidgetRef ref, String action) async {
-    final n = ref.read(alertsProvider.notifier);
-    switch (action) {
-      case 'triaged':
-      case 'in_progress':
-        await guarded(context, () => n.setStatus(alert, action));
-      case 'resolved':
-      case 'false_positive':
-        final ok = await confirmDialog(context, ref, ref.t('confirm_status'));
-        if (!ok || !context.mounted) return;
-        await guarded(context, () => n.setStatus(alert, action));
-      case 'assign':
-        await guarded(context, () => n.assignToMe(alert));
-      case 'incident':
-        final ok = await confirmDialog(context, ref, ref.t('confirm_incident'));
-        if (!ok || !context.mounted) return;
-        await guarded(context, () => n.createIncident(alert));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Card(
-      child: ListTile(
-        leading: SeverityChip(alert.severity),
-        title:
-            Text(alert.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-        subtitle: Text(
-            '${fmtDate(alert.createdAt)} · ${alert.status}${alert.incidentId != null ? ' · incident' : ''}'),
-        trailing: canOp
-            ? PopupMenuButton<String>(
-                onSelected: (v) => _onAction(context, ref, v),
-                itemBuilder: (_) => [
-                  PopupMenuItem(value: 'triaged', child: Text(ref.t('triaged'))),
-                  PopupMenuItem(
-                      value: 'in_progress', child: Text(ref.t('in_progress'))),
-                  PopupMenuItem(value: 'assign', child: Text(ref.t('assign_me'))),
-                  if (alert.incidentId == null)
-                    PopupMenuItem(
-                        value: 'incident',
-                        child: Text(ref.t('create_incident'))),
-                  const PopupMenuDivider(),
-                  PopupMenuItem(
-                      value: 'resolved', child: Text(ref.t('resolved'))),
-                  PopupMenuItem(
-                      value: 'false_positive',
-                      child: Text(ref.t('false_positive'))),
-                ],
-              )
-            : null,
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(child: TextField(
+              controller: _searchCtrl,
+              onChanged: (v) => _patch((x) => x.copyWith(search: v.trim())),
+              decoration: InputDecoration(
+                prefixIcon: Icon(Icons.search, color: p.muted, size: 18),
+                hintText: ref.t('search_alerts'), isDense: true),
+            )),
+            const SizedBox(width: 8),
+            IconButton(
+              tooltip: q.desc ? ref.t('sort_newest') : ref.t('sort_oldest'),
+              icon: Icon(q.desc ? Icons.arrow_downward : Icons.arrow_upward, color: p.muted),
+              onPressed: () => _patch((x) => x.copyWith(desc: !x.desc)),
+            ),
+            PopupMenuButton<String>(
+              tooltip: ref.t('saved_views'),
+              icon: Icon(Icons.bookmarks_outlined, color: p.muted),
+              onSelected: (id) async {
+                if (id == '__save__') { await _saveView(); return; }
+                final v = views.firstWhere((x) => x.id == id);
+                ref.read(alertQueryProvider.notifier).set(
+                    AlertQuery.fromJson(v.filters).copyWith(page: 0));
+              },
+              itemBuilder: (_) => [
+                PopupMenuItem(value: '__save__', child: Text('＋ ${ref.t('save_view')}')),
+                const PopupMenuDivider(),
+                for (final v in views)
+                  PopupMenuItem(value: v.id, child: Text(v.name)),
+              ],
+            ),
+            IconButton(
+              tooltip: ref.t('export_csv'),
+              icon: Icon(Icons.download_outlined, color: p.muted),
+              onPressed: _export,
+            ),
+          ]),
+          const SizedBox(height: 8),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final sev in const [null, 'critical', 'high', 'medium', 'low'])
+              ChoiceChip(
+                label: Text(sev == null ? ref.t('all') : ref.t(sev)),
+                selected: q.severity == sev,
+                onSelected: (_) => _patch((x) =>
+                    sev == null ? x.copyWith(clearSeverity: true) : x.copyWith(severity: sev)),
+              ),
+            const SizedBox(width: 8),
+            for (final st in const [null, 'new', 'triaged', 'in_progress', 'resolved', 'false_positive'])
+              ChoiceChip(
+                label: Text(st == null ? ref.t('status_all') : ref.t(st)),
+                selected: q.status == st,
+                onSelected: (_) => _patch((x) =>
+                    st == null ? x.copyWith(clearStatus: true) : x.copyWith(status: st)),
+              ),
+          ]),
+          if (sel.isNotEmpty && canOp) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: p.brand.withAlpha(26),
+                border: Border.all(color: p.brand.withAlpha(90)),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(children: [
+                Text('${sel.length} ${ref.t('bulk_selected')}',
+                    style: TextStyle(color: p.ink, fontSize: 12, fontWeight: FontWeight.w700)),
+                const Spacer(),
+                TextButton(onPressed: _bulkAssign, child: Text(ref.t('assign_me'))),
+                TextButton(onPressed: () => _bulkStatus('resolved'), child: Text(ref.t('resolved'))),
+                TextButton(onPressed: () => _bulkStatus('false_positive'),
+                    child: Text(ref.t('false_positive'))),
+                IconButton(
+                  icon: Icon(Icons.close, size: 16, color: p.muted),
+                  onPressed: () => ref.read(selectionProvider.notifier).state = <String>{},
+                ),
+              ]),
+            ),
+          ],
+        ]),
       ),
-    );
+      Expanded(
+        child: AsyncBody<AlertsPageResult>(
+          value: async,
+          onRetry: () => ref.invalidate(alertsPageProvider),
+          builder: (res) {
+            if (res.items.isEmpty) {
+              return Center(child: Text(ref.t('no_data'), style: TextStyle(color: p.muted)));
+            }
+            final pages = (res.total / q.pageSize).ceil().clamp(1, 1 << 31);
+            return Column(children: [
+              Expanded(
+                child: ListView.builder(
+                  padding: const EdgeInsets.all(12),
+                  itemCount: res.items.length,
+                  itemBuilder: (_, i) {
+                    final a = res.items[i];
+                    final selected = sel.contains(a.id);
+                    return Card(
+                      color: selected ? p.brand.withAlpha(20) : null,
+                      child: ListTile(
+                        leading: canOp
+                            ? Checkbox(
+                                value: selected,
+                                onChanged: (v) {
+                                  final next = {...sel};
+                                  v == true ? next.add(a.id) : next.remove(a.id);
+                                  ref.read(selectionProvider.notifier).state = next;
+                                },
+                              )
+                            : SeverityChip(a.severity),
+                        title: Text(a.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        subtitle: Text(
+                            '${fmtDate(a.createdAt)} · ${a.source ?? '—'} → ${a.destination ?? '—'} · ${ref.t(a.status)}',
+                            maxLines: 1, overflow: TextOverflow.ellipsis),
+                        trailing: SeverityChip(a.severity),
+                        onTap: () => AlertDetailSheet.show(context, ref, a),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                child: Row(children: [
+                  Text('${res.total} ${ref.t('alerts').toLowerCase()} · '
+                      '${ref.t('page_of')} ${q.page + 1}/$pages',
+                      style: TextStyle(color: p.muted, fontSize: 12)),
+                  const Spacer(),
+                  IconButton(
+                    icon: const Icon(Icons.chevron_left),
+                    onPressed: q.page > 0
+                        ? () => ref.read(alertQueryProvider.notifier)
+                            .patch((x) => x.copyWith(page: x.page - 1))
+                        : null,
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.chevron_right),
+                    onPressed: q.page + 1 < pages
+                        ? () => ref.read(alertQueryProvider.notifier)
+                            .patch((x) => x.copyWith(page: x.page + 1))
+                        : null,
+                  ),
+                ]),
+              ),
+            ]);
+          },
+        ),
+      ),
+    ]);
   }
 }
