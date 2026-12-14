@@ -1,6 +1,5 @@
 // lib/core/features/dashboard/widgets/attack_map.dart
 import 'dart:math';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -41,16 +40,16 @@ const _land = <List<(double, double)>>[
    (130, -4), (135, -3), (140, -5), (141, -8), (132, -8), (120, -10), (110, -8), (102, -4), (97, 2)],
 ];
 
-class AttackMap extends StatefulWidget {
+class AttackMap extends ConsumerStatefulWidget {
   const AttackMap({super.key, required this.alerts, required this.totalEvents});
   final List<Alert> alerts;
   final int totalEvents;
 
   @override
-  State<AttackMap> createState() => _AttackMapState();
+  ConsumerState<AttackMap> createState() => _AttackMapState();
 }
 
-class _AttackMapState extends State<AttackMap>
+class _AttackMapState extends ConsumerState<AttackMap>
     with SingleTickerProviderStateMixin {
   late final AnimationController _c =
       AnimationController(vsync: this, duration: const Duration(seconds: 8))
@@ -79,22 +78,20 @@ class _AttackMapState extends State<AttackMap>
         child: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.public_off, size: 36, color: p.muted),
-                const SizedBox(height: 12),
-                Text(ref.t('no_geo'),
-                    style: TextStyle(
-                        color: p.ink, fontSize: 14, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 6),
-                Text(
-                  '${ref.t('no_geo_help')}\n${widget.totalEvents} ${ref.t('events_without_geo')}',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: p.muted, fontSize: 12),
-                ),
-              ],
-            ),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.public_off, size: 36, color: p.muted),
+              const SizedBox(height: 12),
+              Text(ref.t('no_geo'),
+                  style: TextStyle(color: p.ink, fontSize: 14,
+                      fontWeight: FontWeight.w700)),
+              const SizedBox(height: 6),
+              Text(
+                '${ref.t('no_geo_help')}\n'
+                '${widget.totalEvents} ${ref.t('events_without_geo')}',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: p.muted, fontSize: 12),
+              ),
+            ]),
           ),
         ),
       );
@@ -111,32 +108,30 @@ class _AttackMapState extends State<AttackMap>
           border: Border.all(color: p.line),
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: reduce
-                  ? CustomPaint(painter: _MapPainter(0.35, points, arcs, p))
-                  : AnimatedBuilder(
-                      animation: _c,
-                      builder: (_, __) => CustomPaint(
-                          painter: _MapPainter(_c.value, points, arcs, p)),
-                    ),
-            ),
-            Positioned(
-              right: 10, top: 8,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: p.panel.withAlpha(200),
-                  borderRadius: BorderRadius.circular(99),
-                  border: Border.all(color: p.line),
-                ),
-                child: Text('${points.length} sources · ${arcs.length} corrélations',
-                    style: TextStyle(color: p.muted, fontSize: 10)),
+        child: Stack(children: [
+          Positioned.fill(
+            child: reduce
+                ? CustomPaint(painter: _MapPainter(0.35, points, arcs, p))
+                : AnimatedBuilder(
+                    animation: _c,
+                    builder: (_, __) => CustomPaint(
+                        painter: _MapPainter(_c.value, points, arcs, p)),
+                  ),
+          ),
+          Positioned(
+            right: 10, top: 8,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: p.panel.withAlpha(200),
+                borderRadius: BorderRadius.circular(99),
+                border: Border.all(color: p.line),
               ),
+              child: Text('${points.length} sources · ${arcs.length} corrélations',
+                  style: TextStyle(color: p.muted, fontSize: 10)),
             ),
-          ],
-        ),
+          ),
+        ]),
       ),
     );
   }
@@ -164,12 +159,18 @@ class _MapPainter extends CustomPainter {
 
     final fill = Paint()..color = p.brand.withAlpha(16);
     final stroke = Paint()
-      ..style = PaintingStyle.stroke..color = p.line.withAlpha(160)..strokeWidth = 1;
+      ..style = PaintingStyle.stroke
+      ..color = p.line.withAlpha(160)
+      ..strokeWidth = 1;
     for (final poly in _land) {
       final path = Path();
       for (var i = 0; i < poly.length; i++) {
         final o = _proj(poly[i].$1, poly[i].$2, size);
-        i == 0 ? path.moveTo(o.dx, o.dy) : path.lineTo(o.dx, o.dy);
+        if (i == 0) {
+          path.moveTo(o.dx, o.dy);
+        } else {
+          path.lineTo(o.dx, o.dy);
+        }
       }
       path.close();
       canvas.drawPath(path, fill);
@@ -184,7 +185,8 @@ class _MapPainter extends CustomPainter {
       final color = severityColor(arc.severity);
       canvas.drawPath(
         Path()..moveTo(a.dx, a.dy)..quadraticBezierTo(c.dx, c.dy, b.dx, b.dy),
-        Paint()..style = PaintingStyle.stroke..color = color.withAlpha(56)..strokeWidth = 1.2,
+        Paint()..style = PaintingStyle.stroke
+          ..color = color.withAlpha(56)..strokeWidth = 1.2,
       );
       final head = (t + arc.phase) % 1.0;
       for (var k = 0; k < 10; k++) {
@@ -201,20 +203,23 @@ class _MapPainter extends CustomPainter {
       final ripple = (t * 2 + arc.phase) % 1.0;
       canvas.drawCircle(a, 4 + ripple * 12,
         Paint()..style = PaintingStyle.stroke
-          ..color = color.withAlpha((120 * (1 - ripple)).round())..strokeWidth = 1.2);
+          ..color = color.withAlpha((120 * (1 - ripple)).round())
+          ..strokeWidth = 1.2);
     }
 
     for (final a in points) {
       final o = _proj(a.sourceLon!, a.sourceLat!, size);
       final color = severityColor(a.severity);
       canvas.drawCircle(o, 5,
-        Paint()..color = color.withAlpha(110)..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
+        Paint()..color = color.withAlpha(110)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6));
       canvas.drawCircle(o, 2.6, Paint()..color = color);
       final label = a.sourceCountry ?? a.source ?? '';
       if (label.isNotEmpty) {
         final tp = TextPainter(
           text: TextSpan(text: label,
-            style: TextStyle(color: p.muted, fontSize: 9, fontWeight: FontWeight.w700)),
+            style: TextStyle(color: p.muted, fontSize: 9,
+                fontWeight: FontWeight.w700)),
           textDirection: TextDirection.ltr,
         )..layout(maxWidth: 90);
         tp.paint(canvas, o + const Offset(7, -5));
