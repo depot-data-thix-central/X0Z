@@ -1,10 +1,11 @@
+// lib/core/features/devices/devices_page.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/i18n/strings.dart';
-import '../../core/widgets/common.dart';
-import '../ops/models.dart';
-import '../ops/ops_providers.dart';
+import 'package:sonathix_cyber_console/core/features/ops/models.dart';
+import 'package:sonathix_cyber_console/core/features/ops/ops_providers.dart';
+import 'package:sonathix_cyber_console/core/i18n/strings.dart';
+import 'package:sonathix_cyber_console/core/widgets/common.dart';
 
 class DevicesPage extends ConsumerStatefulWidget {
   const DevicesPage({super.key});
