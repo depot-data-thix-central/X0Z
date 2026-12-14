@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="SONATHIX Cyber Console — supervision, alertes et gestion d'incidents de cyberdéfense. Accès réservé aux utilisateurs habilités.">
+  <meta name="theme-color" content="#F5F7FB">
+  <base href="$FLUTTER_BASE_HREF">
+  <title>SONATHIX Cyber Console</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <style>
+    :root { --brand: #2F6BFF; --ink: #101828; --muted: #5B6472; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(900px 500px at 15% -10%, rgba(47,107,255,.10), transparent 60%),
+        radial-gradient(800px 500px at 90% 110%, rgba(122,92,255,.08), transparent 60%),
+        #F5F7FB;
+      display: grid; place-items: center; overflow: hidden;
+    }
+    #splash {
+      width: min(420px, calc(100vw - 48px));
+      padding: 40px 32px 32px; text-align: center;
+      background: rgba(255,255,255,.72);
+      border: 1px solid rgba(255,255,255,.95);
+      border-radius: 24px;
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 24px 60px rgba(47,107,255,.12), 0 2px 8px rgba(16,24,40,.05);
+      transition: opacity .45s ease, transform .45s ease;
+    }
+    #splash.done { opacity: 0; transform: translateY(8px); pointer-events: none; }
+    .logo { width: 72px; height: 72px; margin: 0 auto 18px; display: block;
+            filter: drop-shadow(0 10px 22px rgba(47,107,255,.30)); }
+    h1 { font-size: 22px; letter-spacing: .32em; font-weight: 800; text-indent: .32em; }
+    .sub { margin-top: 6px; font-size: 13px; letter-spacing: .18em; text-transform: uppercase;
+           color: var(--brand); font-weight: 600; }
+    .bar { margin: 26px auto 14px; width: 220px; height: 4px; border-radius: 99px;
+           background: rgba(47,107,255,.12); overflow: hidden; }
+    .bar i { display: block; height: 100%; width: 40%; border-radius: 99px;
+             background: linear-gradient(90deg, #2F6BFF, #7A5CFF);
+             animation: slide 1.2s ease-in-out infinite; }
+    @keyframes slide { 0% { transform: translateX(-110%);} 100% { transform: translateX(320%);} }
+    #status { font-size: 13px; color: var(--muted); min-height: 18px; }
+    .foot { margin-top: 22px; font-size: 11px; color: #8A94A6; letter-spacing: .04em; }
+    noscript { display: block; margin-top: 16px; color: #B42318; font-size: 13px; }
+    @media (prefers-reduced-motion: reduce) { .bar i { animation: none; width: 100%; } }
+  </style>
+</head>
+<body>
+  <div id="splash" role="status" aria-live="polite">
+    <svg class="logo" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="64" y2="64">
+        <stop offset="0" stop-color="#2F6BFF"/><stop offset="1" stop-color="#7A5CFF"/>
+      </linearGradient></defs>
+      <path d="M32 4 54 12v16c0 14.5-9.4 25.4-22 32C19.4 53.4 10 42.5 10 28V12L32 4Z" fill="url(#g)"/>
+      <path d="M23 31.5 29.5 38 41.5 25.5" stroke="#fff" stroke-width="4"
+            stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <h1>SONATHIX</h1>
+    <div class="sub">Cyber Console</div>
+    <div class="bar"><i></i></div>
+    <div id="status">Initialisation sécurisée…</div>
+    <div class="foot">SONATHIX GROUP — Accès réservé aux utilisateurs habilités</div>
+    <noscript>JavaScript est requis pour utiliser la console.</noscript>
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var s = document.getElementById('splash');
+      if (s) { s.classList.add('done'); setTimeout(function () { s.remove(); }, 500); }
+    });
+    setTimeout(function () {
+      var st = document.getElementById('status');
+      if (st && document.getElementById('splash')) {
+        st.textContent = 'Chargement long… vérifiez votre connexion, puis rechargez la page.';
+      }
+    }, 20000);
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
