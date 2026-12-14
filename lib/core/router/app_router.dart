@@ -1,15 +1,16 @@
+// lib/core/router/app_router.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../features/alerts/alerts_page.dart';
-import '../../features/auth/login_page.dart';
-import '../../features/auth/mfa_pages.dart';
-import '../../features/dashboard/dashboard_page.dart';
-import '../../features/devices/devices_page.dart';
-import '../../features/incidents/incidents_page.dart';
-import '../../features/shell/app_shell.dart';
-import '../auth/auth_gate.dart';
+import 'package:sonathix_cyber_console/core/auth/auth_gate.dart';
+import 'package:sonathix_cyber_console/core/features/alerts/alerts_page.dart';
+import 'package:sonathix_cyber_console/core/features/auth/login_page.dart';
+import 'package:sonathix_cyber_console/core/features/auth/mfa_pages.dart';
+import 'package:sonathix_cyber_console/core/features/dashboard/dashboard_page.dart';
+import 'package:sonathix_cyber_console/core/features/devices/devices_page.dart';
+import 'package:sonathix_cyber_console/core/features/incidents/incidents_page.dart';
+import 'package:sonathix_cyber_console/core/features/shell/app_shell.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
