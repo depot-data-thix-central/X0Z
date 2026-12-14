@@ -1,0 +1,14 @@
+# analysis_options.yaml
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    # La toolchain CI marque material.dart « déprécié » vers un package
+    # material_ui inexistant sur pub.dev. On garde les imports Flutter
+    # standard et on neutralise ce bruit (info non bloquante).
+    deprecated_member_use: ignore
+
+linter:
+  rules:
+    avoid_print: true
+    prefer_final_locals: true
