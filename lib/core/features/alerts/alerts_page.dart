@@ -41,10 +41,10 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
     };
     final repo = ref.read(opsRepositoryProvider);
     await guarded(context, () => repo.bulkAlertStatus(sel.toList(), status));
+    if (!mounted) return;
     ref.read(selectionProvider.notifier).state = <String>{};
     ref.read(alertsPageProvider.notifier).reload();
     ref.invalidate(recentAlertsProvider);
-    if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
@@ -55,8 +55,10 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
             final groups = <String, List<String>>{};
             old.forEach((id, st) => groups.putIfAbsent(st, () => []).add(id));
             for (final e in groups.entries) {
+              if (!mounted) return;
               await guarded(context, () => repo.bulkAlertStatus(e.value, e.key));
             }
+            if (!mounted) return;
             ref.read(alertsPageProvider.notifier).reload();
           },
         ),
@@ -68,6 +70,7 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
     if (sel.isEmpty) return;
     await guarded(context,
         () => ref.read(opsRepositoryProvider).bulkAssignToMe(sel.toList()));
+    if (!mounted) return;
     ref.read(selectionProvider.notifier).state = <String>{};
     ref.read(alertsPageProvider.notifier).reload();
   }
@@ -87,6 +90,7 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
           '${a.severity},${a.status},${esc(a.source)},${esc(a.destination)}');
     }
     await Clipboard.setData(ClipboardData(text: buf.toString()));
+    if (!mounted) return;
     await guarded(context, () => ref.read(opsRepositoryProvider)
         .recordExport('alerts', 'csv', res.items.length));
     if (!mounted) return;
@@ -103,16 +107,18 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
         content: TextField(controller: ctrl, autofocus: true,
             decoration: InputDecoration(labelText: ref.t('view_name'))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(ref.t('cancel'))),
+          TextButton(onPressed: () => Navigator.pop(ctx),
+              child: Text(ref.t('cancel'))),
           FilledButton(onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
               child: Text(ref.t('confirm'))),
         ],
       ),
     );
     ctrl.dispose();
-    if (name == null || name.isEmpty) return;
+    if (name == null || name.isEmpty || !mounted) return;
     await guarded(context, () => ref.read(opsRepositoryProvider)
         .saveView(name, 'alerts', ref.read(alertQueryProvider).toJson()));
+    if (!mounted) return;
     ref.invalidate(savedViewsProvider('alerts'));
   }
 
@@ -140,7 +146,8 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
             const SizedBox(width: 8),
             IconButton(
               tooltip: q.desc ? ref.t('sort_newest') : ref.t('sort_oldest'),
-              icon: Icon(q.desc ? Icons.arrow_downward : Icons.arrow_upward, color: p.muted),
+              icon: Icon(q.desc ? Icons.arrow_downward : Icons.arrow_upward,
+                  color: p.muted),
               onPressed: () => _patch((x) => x.copyWith(desc: !x.desc)),
             ),
             PopupMenuButton<String>(
@@ -153,7 +160,8 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
                     AlertQuery.fromJson(v.filters).copyWith(page: 0));
               },
               itemBuilder: (_) => [
-                PopupMenuItem(value: '__save__', child: Text('＋ ${ref.t('save_view')}')),
+                PopupMenuItem(value: '__save__',
+                    child: Text('＋ ${ref.t('save_view')}')),
                 const PopupMenuDivider(),
                 for (final v in views)
                   PopupMenuItem(value: v.id, child: Text(v.name)),
@@ -172,7 +180,8 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
                 label: Text(sev == null ? ref.t('all') : ref.t(sev)),
                 selected: q.severity == sev,
                 onSelected: (_) => _patch((x) =>
-                    sev == null ? x.copyWith(clearSeverity: true) : x.copyWith(severity: sev)),
+                    sev == null ? x.copyWith(clearSeverity: true)
+                                : x.copyWith(severity: sev)),
               ),
             const SizedBox(width: 8),
             for (final st in const [null, 'new', 'triaged', 'in_progress', 'resolved', 'false_positive'])
@@ -180,7 +189,8 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
                 label: Text(st == null ? ref.t('status_all') : ref.t(st)),
                 selected: q.status == st,
                 onSelected: (_) => _patch((x) =>
-                    st == null ? x.copyWith(clearStatus: true) : x.copyWith(status: st)),
+                    st == null ? x.copyWith(clearStatus: true)
+                               : x.copyWith(status: st)),
               ),
           ]),
           if (sel.isNotEmpty && canOp) ...[
@@ -194,15 +204,18 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
               ),
               child: Row(children: [
                 Text('${sel.length} ${ref.t('bulk_selected')}',
-                    style: TextStyle(color: p.ink, fontSize: 12, fontWeight: FontWeight.w700)),
+                    style: TextStyle(color: p.ink, fontSize: 12,
+                        fontWeight: FontWeight.w700)),
                 const Spacer(),
                 TextButton(onPressed: _bulkAssign, child: Text(ref.t('assign_me'))),
-                TextButton(onPressed: () => _bulkStatus('resolved'), child: Text(ref.t('resolved'))),
+                TextButton(onPressed: () => _bulkStatus('resolved'),
+                    child: Text(ref.t('resolved'))),
                 TextButton(onPressed: () => _bulkStatus('false_positive'),
                     child: Text(ref.t('false_positive'))),
                 IconButton(
                   icon: Icon(Icons.close, size: 16, color: p.muted),
-                  onPressed: () => ref.read(selectionProvider.notifier).state = <String>{},
+                  onPressed: () =>
+                      ref.read(selectionProvider.notifier).state = <String>{},
                 ),
               ]),
             ),
@@ -215,7 +228,8 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
           onRetry: () => ref.invalidate(alertsPageProvider),
           builder: (res) {
             if (res.items.isEmpty) {
-              return Center(child: Text(ref.t('no_data'), style: TextStyle(color: p.muted)));
+              return Center(child: Text(ref.t('no_data'),
+                  style: TextStyle(color: p.muted)));
             }
             final pages = (res.total / q.pageSize).ceil().clamp(1, 1 << 31);
             return Column(children: [
@@ -234,14 +248,20 @@ class _AlertsPageState extends ConsumerState<AlertsPage> {
                                 value: selected,
                                 onChanged: (v) {
                                   final next = {...sel};
-                                  v == true ? next.add(a.id) : next.remove(a.id);
+                                  if (v == true) {
+                                    next.add(a.id);
+                                  } else {
+                                    next.remove(a.id);
+                                  }
                                   ref.read(selectionProvider.notifier).state = next;
                                 },
                               )
                             : SeverityChip(a.severity),
-                        title: Text(a.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        title: Text(a.title, maxLines: 1,
+                            overflow: TextOverflow.ellipsis),
                         subtitle: Text(
-                            '${fmtDate(a.createdAt)} · ${a.source ?? '—'} → ${a.destination ?? '—'} · ${ref.t(a.status)}',
+                            '${fmtDate(a.createdAt)} · ${a.source ?? '—'} → '
+                            '${a.destination ?? '—'} · ${ref.t(a.status)}',
                             maxLines: 1, overflow: TextOverflow.ellipsis),
                         trailing: SeverityChip(a.severity),
                         onTap: () => AlertDetailSheet.show(context, ref, a),
