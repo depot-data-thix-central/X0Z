@@ -1,10 +1,11 @@
+// lib/app.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'core/config/env.dart';
-import 'core/router/app_router.dart';
-import 'core/session/inactivity_guard.dart';
-import 'core/theme/app_theme.dart';
+import 'package:sonathix_cyber_console/core/config/env.dart';
+import 'package:sonathix_cyber_console/core/router/app_router.dart';
+import 'package:sonathix_cyber_console/core/session/inactivity_guard.dart';
+import 'package:sonathix_cyber_console/core/theme/app_theme.dart';
 
 class CyberConsoleApp extends ConsumerWidget {
   const CyberConsoleApp({super.key});
@@ -14,7 +15,7 @@ class CyberConsoleApp extends ConsumerWidget {
     if (!Env.isConfigured) {
       return MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.dark,
+        theme: AppTheme.light,
         home: const _ConfigErrorPage(),
       );
     }
@@ -22,7 +23,7 @@ class CyberConsoleApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'SONATHIX Cyber Console',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.dark,
+      theme: AppTheme.light, // Charte claire / glassmorphism lumineux.
       routerConfig: router,
       builder: (context, child) =>
           InactivityGuard(child: child ?? const SizedBox.shrink()),
