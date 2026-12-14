@@ -1,11 +1,12 @@
+// lib/core/features/incidents/incidents_page.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/i18n/strings.dart';
-import '../../core/widgets/common.dart';
-import '../ops/models.dart';
-import '../ops/ops_providers.dart';
-import '../org/org_providers.dart';
+import 'package:sonathix_cyber_console/core/features/ops/models.dart';
+import 'package:sonathix_cyber_console/core/features/ops/ops_providers.dart';
+import 'package:sonathix_cyber_console/core/features/org/org_providers.dart';
+import 'package:sonathix_cyber_console/core/i18n/strings.dart';
+import 'package:sonathix_cyber_console/core/widgets/common.dart';
 
 class IncidentsPage extends ConsumerWidget {
   const IncidentsPage({super.key});
