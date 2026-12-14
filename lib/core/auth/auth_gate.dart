@@ -1,9 +1,11 @@
+// lib/core/auth/auth_gate.dart
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../supabase/supabase_providers.dart';
+import 'package:sonathix_cyber_console/core/config/env.dart';
+import 'package:sonathix_cyber_console/core/supabase/supabase_providers.dart';
 
 enum AuthGate { signedOut, needsMfaEnroll, needsMfaVerify, ready }
 
@@ -20,6 +22,11 @@ class AuthGateNotifier extends Notifier<AuthGate> {
 
   AuthGate _compute(SupabaseClient c) {
     if (c.auth.currentSession == null) return AuthGate.signedOut;
+
+    // MFA désactivé (flag) : une session valide suffit -> accès direct.
+    // Toute la logique MFA ci-dessous est conservée pour la réactivation.
+    if (!Env.mfaEnabled) return AuthGate.ready;
+
     final aal = c.auth.mfa.getAuthenticatorAssuranceLevel();
     if (aal.currentLevel == AuthenticatorAssuranceLevels.aal2) {
       return AuthGate.ready;
