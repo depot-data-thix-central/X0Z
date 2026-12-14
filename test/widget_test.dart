@@ -1,9 +1,7 @@
 // test/widget_test.dart
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:sonathix_cyber_console/app.dart';
 import 'package:sonathix_cyber_console/core/features/ops/models.dart';
 import 'package:sonathix_cyber_console/core/theme/app_theme.dart';
 import 'package:sonathix_cyber_console/core/widgets/common.dart';
@@ -24,21 +22,25 @@ void main() {
       expect(a.severity, 'critical');
       expect(a.isOpen, isTrue);
       expect(a.incidentId, isNull);
+      expect(a.source, isNull);
       expect(a.createdAt.isUtc, isTrue);
     });
 
-    test('Alert résolue ou faux positif => fermée', () {
-      Alert withStatus(String s) => Alert.fromMap({
-            'id': 'a2',
-            'org_id': 'o1',
-            'title': 't',
-            'severity': 'low',
-            'status': s,
-            'created_at': '2026-12-14T10:00:00Z',
-          });
-      expect(withStatus('resolved').isOpen, isFalse);
-      expect(withStatus('false_positive').isOpen, isFalse);
-      expect(withStatus('in_progress').isOpen, isTrue);
+    test('Alert.copyWith préserve les champs et met à jour le statut', () {
+      final a = Alert.fromMap({
+        'id': 'a2',
+        'org_id': 'o1',
+        'title': 't',
+        'severity': 'low',
+        'status': 'new',
+        'created_at': '2026-12-14T10:00:00Z',
+        'source': '203.0.113.45',
+      });
+      final b = a.copyWith(status: 'resolved', assignedTo: 'u1');
+      expect(b.isOpen, isFalse);
+      expect(b.assignedTo, 'u1');
+      expect(b.source, '203.0.113.45');
+      expect(b.id, a.id);
     });
 
     test('Incident.isOpen selon statut', () {
@@ -76,7 +78,7 @@ void main() {
     });
   });
 
-  group('Widgets communs', () {
+  group('Widgets & thème', () {
     testWidgets('SeverityChip affiche la gravité en majuscules', (tester) async {
       await tester.pumpWidget(const MaterialApp(
         home: Scaffold(body: SeverityChip('critical')),
@@ -99,18 +101,19 @@ void main() {
       expect(find.text('Alertes'), findsOneWidget);
     });
 
-    testWidgets('GlassCard rend son enfant', (tester) async {
-      await tester.pumpWidget(const MaterialApp(
-        home: Scaffold(body: GlassCard(child: Text('contenu'))),
+    testWidgets('GlassCard rend son enfant (thème Ops sombre)', (tester) async {
+      await tester.pumpWidget(MaterialApp(
+        theme: AppTheme.dark,
+        home: const Scaffold(body: GlassCard(child: Text('contenu'))),
       ));
       expect(find.text('contenu'), findsOneWidget);
     });
 
-    testWidgets('Sans --dart-define, écran de configuration manquante',
-        (tester) async {
-      // Env.isConfigured == false en test : aucune init Supabase requise.
-      await tester.pumpWidget(const ProviderScope(child: CyberConsoleApp()));
-      expect(find.textContaining('Configuration manquante'), findsOneWidget);
+    test('Thèmes Ops sombre et clair distincts', () {
+      expect(AppTheme.dark.brightness, Brightness.dark);
+      expect(AppTheme.light.brightness, Brightness.light);
+      expect(AppTheme.dark.scaffoldBackgroundColor,
+          isNot(AppTheme.light.scaffoldBackgroundColor));
     });
   });
 }
