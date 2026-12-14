@@ -1,3 +1,4 @@
+// lib/core/i18n/strings.dart
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 enum AppLang { fr, en }
@@ -89,6 +90,89 @@ const Map<String, List<String>> _t = {
   'contained': ['Contenu', 'Contained'],
   'closed': ['Clôturé', 'Closed'],
   'open': ['Ouvert', 'Open'],
+  // ---- SOC Dashboard v2 ----
+  'new': ['Nouvelle', 'New'],
+  'soc_subtitle': [
+    'Opérations de sécurité en temps réel',
+    'Real-time security operations'
+  ],
+  'overview': ['Vue d\'ensemble', 'Overview'],
+  'supervision': ['Supervision', 'Supervision'],
+  'live': ['Live', 'Live'],
+  'demo': ['Simulation', 'Simulation'],
+  'simulation': ['Simulation', 'Simulation'],
+  'sim_banner': [
+    'Mode simulation — données de démonstration générées localement. Basculez sur Live pour vos données réelles.',
+    'Simulation mode — demo data generated locally. Switch to Live for your real data.'
+  ],
+  'no_backend': [
+    'Backend non configuré — compilez avec SUPABASE_URL et SUPABASE_ANON_KEY pour activer le mode Live.',
+    'Backend not configured — build with SUPABASE_URL and SUPABASE_ANON_KEY to enable Live mode.'
+  ],
+  'search_alerts': ['Rechercher une alerte, IP…', 'Search alert, IP…'],
+  'total_alerts': ['Alertes totales', 'Total alerts'],
+  'critical_alerts': ['Alertes critiques', 'Critical alerts'],
+  'assets_monitored': ['Actifs supervisés', 'Assets monitored'],
+  'threats_blocked': ['Menaces bloquées', 'Threats blocked'],
+  'vs_24h': ['vs 24 h', 'vs 24h'],
+  'attack_map': ['Carte des attaques en temps réel', 'Real-time attack map'],
+  'map_sub': ['Télémétrie 24 h', 'Last 24 hours'],
+  'map_sub_live': [
+    'Projection géographique estimée',
+    'Estimated geo projection'
+  ],
+  'top_countries': ['Top pays sources', 'Top attacking countries'],
+  'top_sources': ['Top sources', 'Top sources'],
+  'attack_types': ['Types d\'attaque', 'Attack types'],
+  'alert_distribution': ['Distribution des alertes', 'Alert distribution'],
+  'total': ['Total', 'Total'],
+  'system_status': ['Santé de la plateforme', 'System status'],
+  'view_all': ['Tout voir', 'View all'],
+  'view_all_alerts': ['Toutes les alertes', 'View all alerts'],
+  'recent_cases': ['Incidents récents', 'Recent cases'],
+  'threat_feed': ['Renseignement menaces', 'Threat intelligence'],
+  'time': ['Heure', 'Time'],
+  'alert_name': ['Alerte', 'Alert name'],
+  'severity': ['Gravité', 'Severity'],
+  'source': ['Source', 'Source'],
+  'destination': ['Destination', 'Destination'],
+  'status': ['Statut', 'Status'],
+  'actions': ['Actions', 'Actions'],
+  'detail': ['Détail de l\'alerte', 'Alert detail'],
+  'created': ['Créée', 'Created'],
+  'assigned': ['Assignée à', 'Assigned to'],
+  'you': ['Vous', 'You'],
+  'none': ['—', '—'],
+  'undo': ['Annuler', 'Undo'],
+  'restored': ['Action annulée', 'Action undone'],
+  'alert_updated': ['Alerte mise à jour', 'Alert updated'],
+  'incident_created': ['Incident créé', 'Incident created'],
+  'operational': ['Opérationnel', 'Operational'],
+  'degraded': ['Dégradé', 'Degraded'],
+  'offline': ['Hors ligne', 'Offline'],
+  'disabled': ['Désactivé', 'Disabled'],
+  'data_sources': ['Sources de données', 'Data sources'],
+  'connected': ['Connecté', 'Connected'],
+  'analyst': ['Analyste SOC', 'SOC Analyst'],
+  'empty_live': [
+    'Aucune donnée pour cette organisation. Activez la simulation ou ingérez des événements via vos agents.',
+    'No data for this organization. Enable simulation or ingest events from your agents.'
+  ],
+  'switch_demo': ['Activer la simulation', 'Enable simulation'],
+  'close': ['Fermer', 'Close'],
+  'critical': ['Critique', 'Critical'],
+  'high': ['Haute', 'High'],
+  'medium': ['Moyenne', 'Medium'],
+  'low': ['Basse', 'Low'],
+  'info': ['Info', 'Info'],
+  'brute_force': ['Force brute', 'Brute force'],
+  'malware': ['Malware', 'Malware'],
+  'phishing': ['Phishing', 'Phishing'],
+  'exploitation': ['Exploitation', 'Exploitation'],
+  'other': ['Autre', 'Other'],
+  'theme': ['Thème', 'Theme'],
+  'ago_min': ['il y a {n} min', '{n} min ago'],
+  'ago_h': ['il y a {n} h', '{n} h ago'],
 };
 
 extension Tr on WidgetRef {
@@ -97,4 +181,6 @@ extension Tr on WidgetRef {
     final lang = watch(langProvider);
     return _t[key]?[lang.index] ?? key;
   }
+
+  String tn(String key, int n) => t(key).replaceAll('{n}', '$n');
 }
