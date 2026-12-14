@@ -1,10 +1,12 @@
+// lib/core/features/ops/ops_providers.dart
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../core/supabase/supabase_providers.dart';
-import '../org/org_providers.dart';
+import 'package:sonathix_cyber_console/core/features/org/org_providers.dart';
+import 'package:sonathix_cyber_console/core/supabase/supabase_providers.dart';
+
 import 'models.dart';
 import 'ops_repository.dart';
 
@@ -66,12 +68,12 @@ class AlertsNotifier extends AutoDisposeAsyncNotifier<List<Alert>> {
   }
 
   Future<void> setStatus(Alert a, String status) async {
-    await ref.read(opsRepositoryProvider).setAlertStatus(a.id, status);
+    await ref.read(opsRepositoryProvider).setAlertStatus(a, status);
     await _reload();
   }
 
   Future<void> assignToMe(Alert a) async {
-    await ref.read(opsRepositoryProvider).assignAlertToMe(a.id);
+    await ref.read(opsRepositoryProvider).assignAlertToMe(a);
     await _reload();
   }
 
