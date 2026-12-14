@@ -1,0 +1,63 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../features/alerts/alerts_page.dart';
+import '../../features/auth/login_page.dart';
+import '../../features/auth/mfa_pages.dart';
+import '../../features/dashboard/dashboard_page.dart';
+import '../../features/devices/devices_page.dart';
+import '../../features/incidents/incidents_page.dart';
+import '../../features/shell/app_shell.dart';
+import '../auth/auth_gate.dart';
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final refresh = ValueNotifier<int>(0);
+  ref.listen<AuthGate>(authGateProvider, (_, __) => refresh.value++);
+  ref.onDispose(refresh.dispose);
+
+  Page<void> page(Widget child) => NoTransitionPage<void>(child: child);
+
+  return GoRouter(
+    initialLocation: '/dashboard',
+    refreshListenable: refresh,
+    redirect: (context, state) {
+      final gate = ref.read(authGateProvider);
+      final loc = state.matchedLocation;
+      final target = switch (gate) {
+        AuthGate.signedOut => '/login',
+        AuthGate.needsMfaEnroll => '/mfa/enroll',
+        AuthGate.needsMfaVerify => '/mfa/verify',
+        AuthGate.ready =>
+          (loc == '/login' || loc.startsWith('/mfa')) ? '/dashboard' : loc,
+      };
+      return target == loc ? null : target;
+    },
+    routes: [
+      GoRoute(path: '/login', pageBuilder: (c, s) => page(const LoginPage())),
+      GoRoute(
+          path: '/mfa/enroll',
+          pageBuilder: (c, s) => page(const MfaEnrollPage())),
+      GoRoute(
+          path: '/mfa/verify',
+          pageBuilder: (c, s) => page(const MfaVerifyPage())),
+      ShellRoute(
+        builder: (context, state, child) => AppShell(child: child),
+        routes: [
+          GoRoute(
+              path: '/dashboard',
+              pageBuilder: (c, s) => page(const DashboardPage())),
+          GoRoute(
+              path: '/alerts',
+              pageBuilder: (c, s) => page(const AlertsPage())),
+          GoRoute(
+              path: '/incidents',
+              pageBuilder: (c, s) => page(const IncidentsPage())),
+          GoRoute(
+              path: '/devices',
+              pageBuilder: (c, s) => page(const DevicesPage())),
+        ],
+      ),
+    ],
+  );
+});
