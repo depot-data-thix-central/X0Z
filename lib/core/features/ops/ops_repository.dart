@@ -30,7 +30,7 @@ class OpsRepository {
         .count(CountOption.exact);
     return AlertsPageResult(
       items: res.data.map<Alert>(Alert.fromMap).toList(),
-      total: res.count ?? 0,
+      total: res.count,
     );
   }
 
@@ -74,7 +74,7 @@ class OpsRepository {
         .count(CountOption.exact);
     return AuditPageResult(
       items: res.data.map<AuditEntry>(AuditEntry.fromMap).toList(),
-      total: res.count ?? 0,
+      total: res.count,
     );
   }
 
