@@ -1,3 +1,4 @@
+// lib/core/features/ops/ops_repository.dart
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'models.dart';
@@ -8,7 +9,9 @@ class OpsRepository {
   final SupabaseClient _c;
 
   String get _uid => _c.auth.currentUser!.id;
-  PostgrestClient get _ops => _c.schema('ops');
+
+  // supabase_flutter >= 2.8 : .schema() retourne SupabaseQuerySchema.
+  SupabaseQuerySchema get _ops => _c.schema('ops');
 
   Future<List<Alert>> fetchAlerts(String orgId) async {
     final rows = await _ops
@@ -41,15 +44,25 @@ class OpsRepository {
     return rows.map<Device>(Device.fromMap).toList();
   }
 
-  Future<void> setAlertStatus(String alertId, String status) async {
-    await _ops.from('alerts').update({'status': status}).eq('id', alertId);
+  /// Scopé org en plus de la RLS (défense en profondeur).
+  Future<void> setAlertStatus(Alert a, String status) async {
+    await _ops
+        .from('alerts')
+        .update({'status': status})
+        .eq('id', a.id)
+        .eq('org_id', a.orgId);
   }
 
-  Future<void> assignAlertToMe(String alertId) async {
-    await _ops.from('alerts').update({'assigned_to': _uid}).eq('id', alertId);
+  Future<void> assignAlertToMe(Alert a) async {
+    await _ops
+        .from('alerts')
+        .update({'assigned_to': _uid})
+        .eq('id', a.id)
+        .eq('org_id', a.orgId);
   }
 
-  /// Non atomique (3 appels). A remplacer par une RPC ou le backend Go.
+  /// Non atomique (3 appels). Version atomique : RPC
+  /// ops.create_incident_from_alert après application de 0001_socle.sql.
   Future<void> createIncidentFromAlert(Alert a) async {
     final inc = await _ops
         .from('incidents')
@@ -66,7 +79,8 @@ class OpsRepository {
     await _ops
         .from('alerts')
         .update({'incident_id': incidentId, 'status': 'in_progress'})
-        .eq('id', a.id);
+        .eq('id', a.id)
+        .eq('org_id', a.orgId);
     await _ops.from('incident_timeline').insert({
       'org_id': a.orgId,
       'incident_id': incidentId,
@@ -77,11 +91,15 @@ class OpsRepository {
   }
 
   Future<void> setIncidentStatus(Incident i, String status) async {
-    await _ops.from('incidents').update({
-      'status': status,
-      'closed_at':
-          status == 'closed' ? DateTime.now().toUtc().toIso8601String() : null,
-    }).eq('id', i.id);
+    await _ops
+        .from('incidents')
+        .update({
+          'status': status,
+          'closed_at':
+              status == 'closed' ? DateTime.now().toUtc().toIso8601String() : null,
+        })
+        .eq('id', i.id)
+        .eq('org_id', i.orgId);
     await _ops.from('incident_timeline').insert({
       'org_id': i.orgId,
       'incident_id': i.id,
